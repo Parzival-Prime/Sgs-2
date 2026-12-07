@@ -11,4 +11,3 @@ frontendDeployment:
   image:
     repository: parzivalprime/sgs-2-next-frontend
     digest: ""
-
