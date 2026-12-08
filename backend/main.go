@@ -187,12 +187,12 @@ func newServer() *echo.Echo {
 	// }))
 
 	//Routes
-	e.GET("/metrics", echo.WrapHandler(promhttp.Handler()))
-	e.GET("/users", GetAllUsers)
-	e.POST("/users", CreateUser)
-	e.GET("/users/:id", GetUser)
-	e.PUT("/users/:id", UpdateUser)
-	e.DELETE("/users/:id", DeleteUser)
+	e.GET("/api/metrics", echo.WrapHandler(promhttp.Handler()))
+	e.GET("/api/users", GetAllUsers)
+	e.POST("/api/users", CreateUser)
+	e.GET("/api/users/:id", GetUser)
+	e.PUT("/api/users/:id", UpdateUser)
+	e.DELETE("/api/users/:id", DeleteUser)
 
 	return e
 }

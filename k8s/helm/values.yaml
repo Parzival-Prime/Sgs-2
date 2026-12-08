@@ -11,3 +11,30 @@ frontendDeployment:
   image:
     repository: parzivalprime/sgs-2-next-frontend
     digest: ""
+
+
+# Grafana config
+grafana:
+    adminPassword: prom-operator
+    grafana.ini:
+      server:
+        root_url: "%(protocol)s://%(domain)s/grafana/"
+        serve_from_sub_path: true
+
+alertmanager:
+    alertmanagerSpec:
+        alertmanagerConfigSelector:
+            matchLabels:
+                release: monitoring
+        
+        replicas: 2
+
+        alertmanagerConfigMatcherStrategy:
+            type: None
+
+
+# Kibana Config
+kibanaConfig:
+  kibana.yml: |
+    server.basePath: "/kibana"
+    server.rewriteBasePath: true

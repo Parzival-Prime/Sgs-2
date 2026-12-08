@@ -7,15 +7,6 @@ on:
 
 jobs:
 
-  test:
-    runs-on: ubuntu-latest
-    steps:
-
-      - uses: action/checkout@v7.0.1
-
-
-
-
   build:
     runs-on: ubuntu-latest
     steps:
@@ -144,7 +135,7 @@ jobs:
 
       - name: Install Elastic Search 
         run: |
-          kubeclt create ns logging
+          kubectl create ns logging
           helm install elasticsearch \
           --set replicas=1 \
           --set volumeClaimTemplate.storageClassName=managed-csi \
@@ -166,16 +157,16 @@ jobs:
       
       - name: Install kibana
         run: |
-          helm install kibana elastic/kibana -n logging
+          helm install kibana elastic/kibana -n logging -f values.yaml
       
       - name: Add and Install fluentbit repo
         run: |
           helm repo add fluent https://fluent.github.io/helm-charts
           ES_USER=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.username}' | base64 -d)
           ES_PASS=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.password}' | base64 -d)
-          sed -i "s|ES_USER_PLACEHOLDER|$ES_USER|g" ./.github/fluentbit-values.yaml
-          sed -i "s|ES_PASS_PLACEHOLDER|$ES_PASS|g" ./.github/fluentbit-values.yaml
-          helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f ./.github/fluentbit-values.yaml
+          sed -i "s|ES_USER_PLACEHOLDER|$ES_USER|g" ./k8s/helm/fluentbit-values.yaml
+          sed -i "s|ES_PASS_PLACEHOLDER|$ES_PASS|g" ./k8s/helm/fluentbit-values.yaml
+          helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f fluentbit-values.yaml
 
       - name: Add NGINX Helm Repository
         run: |
