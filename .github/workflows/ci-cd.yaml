@@ -125,7 +125,7 @@ jobs:
       - name: Install Kube Prometheus Stack
         run: |
           kubectl create ns monitoring
-          helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f ./.github/custom_kube_prometheus_stack.yaml
+          helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f values.yaml
 
       - name: Add ElasticSearch Helm Repo
         run: |
