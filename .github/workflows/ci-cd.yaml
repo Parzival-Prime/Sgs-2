@@ -125,7 +125,7 @@ jobs:
       - name: Install Kube Prometheus Stack
         run: |
           kubectl create ns monitoring
-          helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f values.yaml
+          helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f k8s/helm/values.yaml
 
       - name: Add ElasticSearch Helm Repo
         run: |
@@ -133,7 +133,7 @@ jobs:
           helm repo update
           
 
-      - name: Install Elastic Search 
+      - name: Install Elastic Search
         run: |
           kubectl create ns logging
           helm install elasticsearch \
@@ -157,7 +157,7 @@ jobs:
       
       - name: Install kibana
         run: |
-          helm install kibana elastic/kibana -n logging -f values.yaml
+          helm install kibana elastic/kibana -n logging -f k8s/helm/values.yaml
       
       - name: Add and Install fluentbit repo
         run: |
@@ -166,7 +166,7 @@ jobs:
           ES_PASS=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.password}' | base64 -d)
           sed -i "s|ES_USER_PLACEHOLDER|$ES_USER|g" ./k8s/helm/fluentbit-values.yaml
           sed -i "s|ES_PASS_PLACEHOLDER|$ES_PASS|g" ./k8s/helm/fluentbit-values.yaml
-          helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f fluentbit-values.yaml
+          helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f k8s/helm/fluentbit-values.yaml
 
       - name: Add NGINX Helm Repository
         run: |
