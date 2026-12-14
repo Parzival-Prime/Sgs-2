@@ -157,8 +157,11 @@ jobs:
       
       - name: Install kibana
         run: |
-          kubectl create serviceaccount pre-install-kibana-kibana -n logging
-          helm install kibana elastic/kibana -n logging -f k8s/helm/values.yaml
+          helm upgrade --install kibana ./helm/kibana \
+          --namespace logging \
+          --values ./helm/values.yaml \
+          --timeout 10m \
+          --debug
       
       - name: Add and Install fluentbit repo
         run: |
