@@ -157,9 +157,9 @@ jobs:
       
       - name: Install kibana
         run: |
-          helm upgrade --install kibana ./helm/kibana \
+          helm upgrade --install kibana ./k8s/helm/kibana \
           --namespace logging \
-          --values ./helm/values.yaml \
+          --values ./k8s/helm/values.yaml \
           --timeout 10m \
           --debug
       
