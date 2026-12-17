@@ -1,0 +1,37 @@
+name: CleanUp Everything
+
+on:
+  workflow_call:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: hashicorp/setup-terraform@v4.0.1
+
+      - name: Sleep
+        run: sleep 5m 
+      
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Terraform Initialization
+        working-directory: terraform
+        run: terraform init
+
+      - name: Destroy Terraform provisioned resources
+        working-directory: terraform
+        run: terraform destroy --auto-approve
+
+      - name: Destroy Terraform Backend
+        run: |
+          chmod +x scripts/destroy-backend.sh
+          ./scripts/destroy-backend.sh

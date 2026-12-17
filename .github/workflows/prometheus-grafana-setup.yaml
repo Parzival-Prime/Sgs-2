@@ -1,0 +1,47 @@
+name: Setup Prometheus Grafana Stack
+
+on:
+  workflow_call:
+
+jobs:
+  runs-on: ubuntu-latest
+  permissions:
+    id-token: write
+    contents: read
+  steps:
+    - uses: actions/checkout@v7.0.1
+
+    - name: Azure login
+        uses: azure/login@v2
+        with: 
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      
+    - name: Verify Azure login
+      run: az account show
+
+    - name: Get AKS Credentials and connect to the Cluster
+      run: |
+        az aks get-credentials \
+          --resource-group sgs-2-rg \
+          --name sgs-2-aks-cluster \
+          --overwrite-existing
+    
+    - name: Install Helm
+      uses: azure/setup-helm@v5.1.0
+      with:
+        version: 'latest'
+    
+    - name: Verify Helm
+      run: helm version
+
+    - name: Add Prometheus Helm Repo
+      run: |
+        helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+        helm repo update
+    
+    - name: Install Kube Prometheus Stack
+      run: |
+        kubectl create ns monitoring
+        helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f k8s/helm/values.yaml

@@ -1,0 +1,57 @@
+name: Install Nginx Controller and Deploy Application
+
+on:
+  workflow_call:
+
+jobs:
+  nginx-application:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Azure login
+        uses: azure/login@v2
+        with: 
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      
+      - name: Verify Azure login
+        run: az account show
+
+      - name: Get AKS Credentials and connect to the Cluster
+        run: |
+          az aks get-credentials \
+            --resource-group sgs-2-rg \
+            --name sgs-2-aks-cluster \
+            --overwrite-existing
+      
+      - name: Add NGINX Helm Repository
+        run: |
+          helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+          helm repo update
+
+      - name: Install Nginx Ingress
+        run: |
+          helm upgrade --install ingress-nginx \
+          ingress-nginx/ingress-nginx \
+          --namespace ingress-nginx \
+          --create-namespace
+      
+      - name: Wait for Ingress Controller
+        run: |
+          kubectl rollout status \
+          deployment/ingress-nginx-controller -n ingress-nginx --timeout=300s
+
+      - name: Helm Upgrade
+        run: |
+          helm upgrade --install app-v1 ./k8s/helm \
+          --set backendDeployment.image.digest="${{ needs.build.outputs.backendDigest }}" \
+          --set frontendDeployment.image.digest="${{ needs.build.outputs.frontendDigest }}"
+      
+      - name: Log the Load Balancer IP
+        run: |
+          kubectl get svc -n ingress-nginx

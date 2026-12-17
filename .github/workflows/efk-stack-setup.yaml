@@ -1,0 +1,82 @@
+name: Setup EFK Stack on the Cluster
+
+on:
+  workflow_call:
+
+jobs:
+  setup-ekf-stack:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Azure login
+        uses: azure/login@v2
+        with: 
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      
+      - name: Verify Azure login
+        run: az account show
+
+      - name: Get AKS Credentials and connect to the Cluster
+        run: |
+          az aks get-credentials \
+            --resource-group sgs-2-rg \
+            --name sgs-2-aks-cluster \
+            --overwrite-existing
+      
+      - name: log storage class
+        run: |
+          kubectl get storageclass
+      
+      - name: Add Elastic Search Helm repo
+        run: |
+          kubectl create namespace logging
+          helm repo add elastic https://helm.elastic.co -n logging
+          helm repo update
+      
+      - name: Install Elastic ElasticSearch
+        run: |
+          helm install elasticsearch elastic/elasticsearch \
+            --namespace logging \
+            -f ./k8s/helm/elasticSearch-values.yaml
+      
+      - name: Verify persistent storage
+        run: |
+          kubectl get pvc -n logging
+          kubectl get pv
+      
+      - name: Log Elastic Search Credentials
+        run: |
+          mkdir outputs
+          echo "Elasticsearch Credentials" > outputs/result.txt
+          echo "=========================" >> outputs/result.txt
+          echo "Username: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.username}' | base64 -d)" >> outputs/result.txt
+          echo "Password: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.password}' | base64 -d)" >> outputs/result.txt
+      
+      - name: Upload Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: elasticsearch-info
+          path: outputs/result.txt
+
+      - name: Install Kibana
+        run: |
+          helm upgrade --install kibana elastic/kibana \
+          --namespace logging \
+          --values ./k8s/helm/kibana-values.yaml \
+          --timeout 5m
+      
+      - name: Add and Install fluentbit repo
+        run: |
+          helm repo add fluent https://fluent.github.io/helm-charts
+          helm repo update
+          ES_USER=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.username}' | base64 -d)
+          ES_PASS=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.password}' | base64 -d)
+          sed -i "s|ES_USER_PLACEHOLDER|$ES_USER|g" ./k8s/helm/fluentbit-values.yaml
+          sed -i "s|ES_PASS_PLACEHOLDER|$ES_PASS|g" ./k8s/helm/fluentbit-values.yaml
+          helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f ./k8s/helm/fluentbit-values.yaml

@@ -1,0 +1,18 @@
+replicas: 1
+
+volumeClaimTemplate:
+  accessModes:
+    - ReadWriteOnce
+  
+  storageClassName: managed-csi
+
+  resources:
+    requests:
+      storage: 2Gi
+  
+persistence:
+  labels:
+    enabled: true
+
+service:
+  type: ClusterIP

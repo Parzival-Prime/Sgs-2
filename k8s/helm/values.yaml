@@ -33,8 +33,4 @@ alertmanager:
             type: None
 
 
-# Kibana Config
-kibanaConfig:
-  kibana.yml: |
-    server.basePath: "/kibana"
-    server.rewriteBasePath: true
+healthCheckPath: "/kibana/app/kibana"

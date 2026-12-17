@@ -1,0 +1,30 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  
+jobs:
+  build:
+    uses: ./.github/workflows/build.yaml
+    secrets: inherit
+
+  terraform:
+    needs: build
+    uses: ./.github/workflows/terraform.yaml
+    secrets: inherit
+
+  prometheus-grafana:
+    needs: terraform
+    uses: ./.github/workflows/prometheus-grafana-setup.yaml
+    secrets: inherit
+
+  efk-stack:
+    needs: prometheus-grafana
+    uses: ./.github/workflows/efk-stack-setup.yaml
+
+  cleanup:
+    needs: efk-stack
+    if: always()
+    uses: ./.github/workflows/cleanup.yaml

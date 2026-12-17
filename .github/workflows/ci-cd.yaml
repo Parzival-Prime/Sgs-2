@@ -1,235 +1,235 @@
-name: CI-CD
+# name: CI-CD
 
-on: 
-  push:
-    branches:
-      - main
+# on: 
+#   push:
+#     branches:
+#       - main
 
-jobs:
+# jobs:
 
-  build:
-    runs-on: ubuntu-latest
-    steps:
+#   build:
+#     runs-on: ubuntu-latest
+#     steps:
 
-      - uses: actions/checkout@v7.0.1
+#       - uses: actions/checkout@v7.0.1
       
-      - name: Build and Push Backend image
-        id: build-push-backend
-        uses: cloudposse/github-action-docker-build-push@v3.2.2
-        with:
-          workdir: backend
-          registry: registry.hub.docker.com
-          organization: ${{ secrets.DOCKER_USERNAME }}
-          repository: "sgs-2-go-backend"
-          tags: |
-            "v1"
-          login: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-          platforms: linux/amd64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+#       - name: Build and Push Backend image
+#         id: build-push-backend
+#         uses: cloudposse/github-action-docker-build-push@v3.2.2
+#         with:
+#           workdir: backend
+#           registry: registry.hub.docker.com
+#           organization: ${{ secrets.DOCKER_USERNAME }}
+#           repository: "sgs-2-go-backend"
+#           tags: |
+#             "v1"
+#           login: ${{ secrets.DOCKER_USERNAME }}
+#           password: ${{ secrets.DOCKER_PASSWORD }}
+#           platforms: linux/amd64
+#           cache-from: type=gha
+#           cache-to: type=gha,mode=max
         
 
-      - name: Build and Push Frontend image
-        id: build-push-frontend
-        uses: cloudposse/github-action-docker-build-push@v3.2.2
-        with:
-          workdir: frontend
-          image_name: 
-          registry: registry.hub.docker.com
-          organization: ${{ secrets.DOCKER_USERNAME }}
-          repository: "sgs-2-next-frontend"
-          tags: |
-            "v1"
-          login: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-          platforms: linux/amd64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+#       - name: Build and Push Frontend image
+#         id: build-push-frontend
+#         uses: cloudposse/github-action-docker-build-push@v3.2.2
+#         with:
+#           workdir: frontend
+#           image_name: 
+#           registry: registry.hub.docker.com
+#           organization: ${{ secrets.DOCKER_USERNAME }}
+#           repository: "sgs-2-next-frontend"
+#           tags: |
+#             "v1"
+#           login: ${{ secrets.DOCKER_USERNAME }}
+#           password: ${{ secrets.DOCKER_PASSWORD }}
+#           platforms: linux/amd64
+#           cache-from: type=gha
+#           cache-to: type=gha,mode=max
         
       
-      - name: Logging the digests
-        run: |
-          echo "Backend Image Digest: ${{ steps.build-push-backend.outputs.digest }}"
-          echo "Frontend Image Digest: ${{ steps.build-push-frontend.outputs.digest }}"
+#       - name: Logging the digests
+#         run: |
+#           echo "Backend Image Digest: ${{ steps.build-push-backend.outputs.digest }}"
+#           echo "Frontend Image Digest: ${{ steps.build-push-frontend.outputs.digest }}"
   
-    outputs: 
-      frontendDigest: ${{ steps.build-push-frontend.outputs.digest }}
-      backendDigest: ${{ steps.build-push-backend.outputs.digest }}
+#     outputs: 
+#       frontendDigest: ${{ steps.build-push-frontend.outputs.digest }}
+#       backendDigest: ${{ steps.build-push-backend.outputs.digest }}
 
-  terraform-and-aks:
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
-    needs:
-      - build
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1 
+#   terraform-and-aks:
+#     runs-on: ubuntu-latest
+#     permissions:
+#       id-token: write
+#       contents: read
+#     needs:
+#       - build
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v7.0.1 
       
-      - name: Azure login
-        uses: azure/login@v2
-        with: 
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+#       - name: Azure login
+#         uses: azure/login@v2
+#         with: 
+#           client-id: ${{ secrets.AZURE_CLIENT_ID }}
+#           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+#           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       
-      - name: Verify Azure login
-        run: az account show
+#       - name: Verify Azure login
+#         run: az account show
 
-      - name: Create Terraform Backend
-        run: |
-          chmod +x scripts/create-backend.sh
-          ./scripts/create-backend.sh
+#       - name: Create Terraform Backend
+#         run: |
+#           chmod +x scripts/create-backend.sh
+#           ./scripts/create-backend.sh
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4.0.1         
+#       - name: Setup Terraform
+#         uses: hashicorp/setup-terraform@v4.0.1         
       
-      - name: Terraform Initialization
-        working-directory: terraform
-        run: terraform init
+#       - name: Terraform Initialization
+#         working-directory: terraform
+#         run: terraform init
 
-      - name: Terraform Validation
-        working-directory: terraform
-        run: terraform validate
+#       - name: Terraform Validation
+#         working-directory: terraform
+#         run: terraform validate
       
-      - name: Terraform Plan
-        working-directory: terraform
-        run: terraform plan
+#       - name: Terraform Plan
+#         working-directory: terraform
+#         run: terraform plan
       
-      - name: Terraform Apply
-        working-directory: terraform
-        run: terraform apply --auto-approve
+#       - name: Terraform Apply
+#         working-directory: terraform
+#         run: terraform apply --auto-approve
 
-      - name: Get AKS Credentials
-        run: |
-          az aks get-credentials \
-            --resource-group sgs-2-rg \
-            --name sgs-2-aks-cluster \
-            --overwrite-existing
+#       - name: Get AKS Credentials
+#         run: |
+#           az aks get-credentials \
+#             --resource-group sgs-2-rg \
+#             --name sgs-2-aks-cluster \
+#             --overwrite-existing
 
-      - name: Install Helm
-        uses: azure/setup-helm@v5.1.0
-        with:
-          version: 'latest'
+#       - name: Install Helm
+#         uses: azure/setup-helm@v5.1.0
+#         with:
+#           version: 'latest'
       
-      - name: Verify Helm
-        run: helm version
+#       - name: Verify Helm
+#         run: helm version
 
-      - name: Add Prometheus Helm Repo
-        run: |
-          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-          helm repo update
+#       - name: Add Prometheus Helm Repo
+#         run: |
+#           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#           helm repo update
       
-      - name: Install Kube Prometheus Stack
-        run: |
-          kubectl create ns monitoring
-          helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f k8s/helm/values.yaml
+#       - name: Install Kube Prometheus Stack
+#         run: |
+#           kubectl create ns monitoring
+#           helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f k8s/helm/values.yaml
 
-      - name: Add ElasticSearch Helm Repo
-        run: |
-          helm repo add elastic https://helm.elastic.co
-          helm repo update
+#       - name: Add ElasticSearch Helm Repo
+#         run: |
+#           helm repo add elastic https://helm.elastic.co
+#           helm repo update
           
 
-      - name: Install Elastic Search
-        run: |
-          kubectl create ns logging
-          helm install elasticsearch \
-          --set replicas=1 \
-          --set volumeClaimTemplate.storageClassName=managed-csi \
-          --set persistence.labels.enabled=true elastic/elasticsearch -n logging
+#       - name: Install Elastic Search
+#         run: |
+#           kubectl create ns logging
+#           helm install elasticsearch \
+#           --set replicas=1 \
+#           --set volumeClaimTemplate.storageClassName=managed-csi \
+#           --set persistence.labels.enabled=true elastic/elasticsearch -n logging
 
-      - name: Log Elastic Search Credentials
-        run: |
-          mkdir outputs
-          echo "Elasticsearch Credentials" > outputs/result.txt
-          echo "=========================" >> outputs/result.txt
-          echo "Username: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.username}' | base64 -d)" >> outputs/result.txt
-          echo "Password: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.password}' | base64 -d)" >> outputs/result.txt
+#       - name: Log Elastic Search Credentials
+#         run: |
+#           mkdir outputs
+#           echo "Elasticsearch Credentials" > outputs/result.txt
+#           echo "=========================" >> outputs/result.txt
+#           echo "Username: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.username}' | base64 -d)" >> outputs/result.txt
+#           echo "Password: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.password}' | base64 -d)" >> outputs/result.txt
       
-      - name: Upload Results
-        uses: actions/upload-artifact@v4
-        with:
-          name: elasticsearch-info
-          path: outputs/result.txt
+#       - name: Upload Results
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: elasticsearch-info
+#           path: outputs/result.txt
       
-      - name: Install kibana
-        run: |
-          helm upgrade --install kibana ./k8s/helm/kibana \
-          --namespace logging \
-          --values ./k8s/helm/values.yaml \
-          --timeout 10m \
-          --debug
+#       - name: Install kibana
+#         run: |
+#           helm upgrade --install kibana ./k8s/helm/kibana \
+#           --namespace logging \
+#           --values ./k8s/helm/values.yaml \
+#           --timeout 10m \
+#           --debug
       
-      - name: Add and Install fluentbit repo
-        run: |
-          helm repo add fluent https://fluent.github.io/helm-charts
-          ES_USER=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.username}' | base64 -d)
-          ES_PASS=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.password}' | base64 -d)
-          sed -i "s|ES_USER_PLACEHOLDER|$ES_USER|g" ./k8s/helm/fluentbit-values.yaml
-          sed -i "s|ES_PASS_PLACEHOLDER|$ES_PASS|g" ./k8s/helm/fluentbit-values.yaml
-          helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f k8s/helm/fluentbit-values.yaml
+#       - name: Add and Install fluentbit repo
+#         run: |
+#           helm repo add fluent https://fluent.github.io/helm-charts
+#           ES_USER=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.username}' | base64 -d)
+#           ES_PASS=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.password}' | base64 -d)
+#           sed -i "s|ES_USER_PLACEHOLDER|$ES_USER|g" ./k8s/helm/fluentbit-values.yaml
+#           sed -i "s|ES_PASS_PLACEHOLDER|$ES_PASS|g" ./k8s/helm/fluentbit-values.yaml
+#           helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f k8s/helm/fluentbit-values.yaml
 
-      - name: Add NGINX Helm Repository
-        run: |
-          helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
-          helm repo update
+#       - name: Add NGINX Helm Repository
+#         run: |
+#           helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+#           helm repo update
 
-      - name: Install Nginx Ingress
-        run: |
-          helm upgrade --install ingress-nginx \
-          ingress-nginx/ingress-nginx \
-          --namespace ingress-nginx \
-          --create-namespace
+#       - name: Install Nginx Ingress
+#         run: |
+#           helm upgrade --install ingress-nginx \
+#           ingress-nginx/ingress-nginx \
+#           --namespace ingress-nginx \
+#           --create-namespace
       
-      - name: Wait for Ingress Controller
-        run: |
-          kubectl rollout status \
-          deployment/ingress-nginx-controller -n ingress-nginx --timeout=300s
+#       - name: Wait for Ingress Controller
+#         run: |
+#           kubectl rollout status \
+#           deployment/ingress-nginx-controller -n ingress-nginx --timeout=300s
 
-      - name: Helm Upgrade
-        run: |
-          helm upgrade --install app-v1 ./k8s/helm \
-          --set backendDeployment.image.digest="${{ needs.build.outputs.backendDigest }}" \
-          --set frontendDeployment.image.digest="${{ needs.build.outputs.frontendDigest }}"
+#       - name: Helm Upgrade
+#         run: |
+#           helm upgrade --install app-v1 ./k8s/helm \
+#           --set backendDeployment.image.digest="${{ needs.build.outputs.backendDigest }}" \
+#           --set frontendDeployment.image.digest="${{ needs.build.outputs.frontendDigest }}"
       
-      - name: Log the Load Balancer IP
-        run: |
-          kubectl get svc -n ingress-nginx
+#       - name: Log the Load Balancer IP
+#         run: |
+#           kubectl get svc -n ingress-nginx
   
-  cleanup:
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
-    needs:
-      - build
-      - terraform-and-aks
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: hashicorp/setup-terraform@v4.0.1
+#   cleanup:
+#     runs-on: ubuntu-latest
+#     permissions:
+#       id-token: write
+#       contents: read
+#     needs:
+#       - build
+#       - terraform-and-aks
+#     steps:
+#       - uses: actions/checkout@v7.0.1
+#       - uses: hashicorp/setup-terraform@v4.0.1
 
-      - name: Sleep
-        run: sleep 5m 
+#       - name: Sleep
+#         run: sleep 5m 
       
-      - name: Azure login
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+#       - name: Azure login
+#         uses: azure/login@v2
+#         with:
+#           client-id: ${{ secrets.AZURE_CLIENT_ID }}
+#           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+#           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Terraform Initialization
-        working-directory: terraform
-        run: terraform init
+#       - name: Terraform Initialization
+#         working-directory: terraform
+#         run: terraform init
 
-      - name: Destroy Terraform provisioned resources
-        working-directory: terraform
-        run: terraform destroy --auto-approve
+#       - name: Destroy Terraform provisioned resources
+#         working-directory: terraform
+#         run: terraform destroy --auto-approve
 
-      - name: Destroy Terraform Backend
-        run: |
-          chmod +x scripts/destroy-backend.sh
-          ./scripts/destroy-backend.sh
+#       - name: Destroy Terraform Backend
+#         run: |
+#           chmod +x scripts/destroy-backend.sh
+#           ./scripts/destroy-backend.sh
