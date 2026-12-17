@@ -5,10 +5,11 @@ on:
     branches:
       - main
   
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
-  permissions:
-    id-token: write
-    contents: read
   build:
     uses: ./.github/workflows/build.yaml
     secrets: inherit
@@ -18,16 +19,27 @@ jobs:
     uses: ./.github/workflows/terraform.yaml
     secrets: inherit
 
-  prometheus-grafana:
+  monitoring:
     needs: terraform
     uses: ./.github/workflows/prometheus-grafana-setup.yaml
     secrets: inherit
 
-  efk-stack:
+  logging:
     needs: prometheus-grafana
     uses: ./.github/workflows/efk-stack-setup.yaml
+    secrets: inherit
+  
+  deploy:
+    needs:
+      - build
+      - logging
+    uses: ./.github/workflows/nginx-application.yaml
+    with:
+      backendDigest: ${{ needs.build.outputs.backendDigest }}
+      frontendDigest: ${{ needs.build.outputs.frontendDigest }}
+    secrets: inherit
 
   cleanup:
-    needs: efk-stack
+    needs:deploy
     if: always()
     uses: ./.github/workflows/cleanup.yaml

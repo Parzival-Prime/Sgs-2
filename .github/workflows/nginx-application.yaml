@@ -2,6 +2,14 @@ name: Install Nginx Controller and Deploy Application
 
 on:
   workflow_call:
+    inputs:
+      backendDigest:
+        required: true
+        type: string
+
+      frontendDigest:
+        required: true
+        type: string
 
 jobs:
   nginx-application:
@@ -49,8 +57,8 @@ jobs:
       - name: Helm Upgrade
         run: |
           helm upgrade --install app-v1 ./k8s/helm \
-          --set backendDeployment.image.digest="${{ needs.build.outputs.backendDigest }}" \
-          --set frontendDeployment.image.digest="${{ needs.build.outputs.frontendDigest }}"
+          --set backendDeployment.image.digest="${{ inputs.backendDigest }}" \
+          --set frontendDeployment.image.digest="${{ inputs.frontendDigest }}"
       
       - name: Log the Load Balancer IP
         run: |

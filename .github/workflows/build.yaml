@@ -2,6 +2,14 @@ name: Build and Push Docker Images
 
 on:
   workflow_call:
+    outputs:
+      frontendDigest:
+        description: "Frontend image digest"
+        value: ${{ jobs.build-push.outputs.frontendDigest }}
+
+      backendDigest:
+        description: "Backend image digest"
+        value: ${{ jobs.build-push.outputs.backendDigest }}
 
 jobs:
   build-push: 
