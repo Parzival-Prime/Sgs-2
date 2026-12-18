@@ -7,7 +7,7 @@ variable "prefix" {
 variable "location" {
   type        = string
   description = "location for all resources to be provisioned at"
-  default = "Central India"
+  default = "East US"
 }
 
 
