@@ -69,7 +69,7 @@ jobs:
           helm upgrade --install kibana elastic/kibana \
           --namespace logging \
           --values ./k8s/helm/kibana-values.yaml \
-          --timeout 5m
+          --timeout 10m
       
       - name: Add and Install fluentbit repo
         run: |

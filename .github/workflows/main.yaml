@@ -43,3 +43,4 @@ jobs:
     needs: deploy
     if: always()
     uses: ./.github/workflows/cleanup.yaml
+    secrets: inherit
