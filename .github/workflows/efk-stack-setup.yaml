@@ -42,7 +42,7 @@ jobs:
       - name: Install Elastic ElasticSearch
         run: |
           helm install elasticsearch elastic/elasticsearch \
-            --namespace logging \
+            --namespace logging --debug \
             -f ./k8s/helm/elasticSearch-values.yaml
       
       - name: Verify persistent storage
