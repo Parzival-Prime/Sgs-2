@@ -38,45 +38,88 @@ jobs:
           kubectl create namespace logging
           helm repo add elastic https://helm.elastic.co -n logging
           helm repo update
-      
-      - name: Install Elastic ElasticSearch
-        run: |
-          helm install elasticsearch elastic/elasticsearch \
-            --namespace logging --debug \
-            -f ./k8s/helm/elasticSearch-values.yaml
-      
-      - name: Verify persistent storage
-        run: |
-          kubectl get pvc -n logging
-          kubectl get pv
-      
-      - name: Log Elastic Search Credentials
-        run: |
-          mkdir outputs
-          echo "Elasticsearch Credentials" > outputs/result.txt
-          echo "=========================" >> outputs/result.txt
-          echo "Username: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.username}' | base64 -d)" >> outputs/result.txt
-          echo "Password: $(kubectl get secret --namespace=logging elasticsearch-master-credentials -ojsonpath='{.data.password}' | base64 -d)" >> outputs/result.txt
-      
-      - name: Upload Results
-        uses: actions/upload-artifact@v4
-        with:
-          name: elasticsearch-info
-          path: outputs/result.txt
 
-      - name: Install Kibana
+      - name: Install Elastic Search Operator
         run: |
-          helm upgrade --install kibana elastic/kibana \
-          --namespace logging \
-          --values ./k8s/helm/kibana-values.yaml \
-          --timeout 10m
+          helm upgrade --install eck-operator elastic/eck-operator \
+            -n logging \
+            -f k8s/helm/eck-operator/elastic-values.yaml
       
-      - name: Add and Install fluentbit repo
+      - name: Validate Elastic Search Operator
+        run: kubectl get pods -n logging
+      
+      # - name: Verify persistent storage
+      #   run: |
+      #     kubectl get pvc -n logging
+      #     kubectl get pv
+
+      - name: List CRDs
+        run: kubectl get crds | grep elastic
+
+      - name: Deploy ElasticSearch
+        run: |
+          kubectl deploy -f k8s/helm/elasticsearch.yaml
+      
+      - name: Validate Elastic Search Deployment
+        run: |
+          kubectl get pods -n logging -l common.k8s.elastic.co/type=elasticsearch
+
+      - name: Deploy Kibana
+        run: kubectl apply -f k8s/helm/kibana.yaml
+
+      - name: Validating Kibana Deployment
+        run: |
+          kubectl get pods,svc -n logging -l common.k8s.elastic.co/type=kibana
+        
+      - name: Generate Kibana Credentials
+        run: |
+          kubectl get secret quickstart-es-elastic-user -n logging -o go-template='{{.data.elastic | base64decode}}'
+           
+      - name: Add Fluent Helm repo
         run: |
           helm repo add fluent https://fluent.github.io/helm-charts
           helm repo update
-          ES_USER=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.username}' | base64 -d)
-          ES_PASS=$(kubectl get secret -n logging elasticsearch-master-credentials -o jsonpath='{.data.password}' | base64 -d)
-          sed -i "s|ES_USER_PLACEHOLDER|$ES_USER|g" ./k8s/helm/fluentbit-values.yaml
-          sed -i "s|ES_PASS_PLACEHOLDER|$ES_PASS|g" ./k8s/helm/fluentbit-values.yaml
-          helm upgrade --install fluent-bit fluent/fluent-bit -n logging -f ./k8s/helm/fluentbit-values.yaml
+      
+      - name: Install fluentbit
+        run: |
+          helm upgrade --install fluent-operator fluent/fluent-operator -f k8s/helm/fluent-values.yaml -n logging
+
+      - name: Validate Fluentbit Operator and Agents
+        run: |
+          kubectl get pod,svc -n logging
+
+      - name: Create Cluster Output Custom Resource
+        run: |
+          kubectl apply -f fluent-stdout-output.yaml
+      
+      - name: kubectl get clusteroutputs  
+        run: kubectl get clusteroutputs
+
+      # - name: Upload Results
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: elasticsearch-info
+      #     path: outputs/result.txt
+
+      - name: Create Secret for username
+        run: |
+          kubectl create secret generic elastic-username --from-literal=username=elastic -n fluent
+
+      - name: Fluentbit authenticate Elasticsearch
+        run: |
+          kubectl apply -f k8s/helm/fluent-es-output.yaml
+      
+      - name: Restart Fluentbit Pods
+        run: |
+          kubectl delete pod -n logging -l app.kubernetes.io/name=fluent-operator
+          kubectl delete pod -n logging -l app.kubernetes.io/name=fluent-bit
+      
+      - name: Log and Export Elastic Search Credentials
+        run: |
+          kubectl get secret quickstart-es-elastic-user -n logging -o jsonpath='{.data.elastic}' | base64 --decode
+          export ES_PASSWORD=$(kubectl get secret quickstart-es-elastic-user -n logging -o jsonpath='{.data.elastic}' | base64 --decode)
+
+      - name: Check Indexes
+        run : |
+          kubectl run curl-test --rm -it --restart=Never --image=curlimages/curl -- \
+          -k -u elastic:$ES_PASSWORD https://quickstart-es-http.es-operator.svc:9200/_cat/indices?v
