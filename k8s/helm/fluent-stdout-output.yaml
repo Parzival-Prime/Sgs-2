@@ -1,0 +1,10 @@
+apiVersion: fluentbit.fluent.io/v1alpha2
+kind: ClusterOutput
+metadata:
+  namespace: stdout
+  labels:
+    fluentbit.fluent.io/enabled: "true"
+spec:
+  matchRegex: (?:kube|service)\.(?:var\.log\.containers\.counter.*)
+  stdout:
+    format: json

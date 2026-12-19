@@ -1,0 +1,25 @@
+apiVersion: fluentbit.fluent.io/v1alpha2
+kind: ClusterOutput
+metadata:
+  name: es
+  labels:
+    fluentbit.fluent.io/enabled: "true"
+spec:
+  matchRegex: (?:kube|service)\.(?:var\.log\.containers\.counter.*)
+  es:
+    host: quickstart-es-http.logging.svc
+    port: 9200
+    httpUser:
+      valueFrom:
+        secretKeyRef:
+          name: elastic-username
+          key: username
+    httpPassword:
+      valueFrom:
+        secretKeyRef: 
+          name: quickstart-es-elastic-user
+          key: elastic
+    tls: 
+      verify: false
+    index: fluent-bit
+    suppressTypeName: "On"
