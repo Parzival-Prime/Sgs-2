@@ -58,7 +58,7 @@ jobs:
 
       - name: Deploy ElasticSearch
         run: |
-          kubectl deploy -f k8s/helm/elasticsearch.yaml
+          kubectl apply -f k8s/helm/elasticsearch.yaml
       
       - name: Validate Elastic Search Deployment
         run: |
