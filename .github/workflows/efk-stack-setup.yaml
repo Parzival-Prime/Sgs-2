@@ -120,8 +120,3 @@ jobs:
         run: |
           kubectl get secret quickstart-es-elastic-user -n logging -o jsonpath='{.data.elastic}' | base64 --decode
           export ES_PASSWORD=$(kubectl get secret quickstart-es-elastic-user -n logging -o jsonpath='{.data.elastic}' | base64 --decode)
-
-      - name: Check Indexes
-        run : |
-          kubectl run curl-test --rm -it --restart=Never --image=curlimages/curl -- \
-          -k -u elastic:$ES_PASSWORD https://quickstart-es-http.logging.svc:9200/_cat/indices?v
