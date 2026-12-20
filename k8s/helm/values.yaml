@@ -32,5 +32,3 @@ alertmanager:
         alertmanagerConfigMatcherStrategy:
             type: None
 
-
-healthCheckPath: "/kibana/app/kibana"
