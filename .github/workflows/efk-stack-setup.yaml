@@ -125,3 +125,5 @@ jobs:
         run : |
           kubectl run curl-test --rm -it --restart=Never --image=curlimages/curl -- \
           -k -u elastic:$ES_PASSWORD https://quickstart-es-http.es-operator.svc:9200/_cat/indices?v
+
+          IOidGJ75tvY1hc1n1BonBxq8

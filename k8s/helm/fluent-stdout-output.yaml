@@ -1,7 +1,7 @@
 apiVersion: fluentbit.fluent.io/v1alpha2
 kind: ClusterOutput
 metadata:
-  namespace: stdout
+  name: fluentbit-clusterouput
   labels:
     fluentbit.fluent.io/enabled: "true"
 spec:

@@ -3,7 +3,6 @@ kubernetes: true
 operator:
   enable: true
   resources:
-    requests:
       limits:
         cpu: 50m
         memory: 50Mi
