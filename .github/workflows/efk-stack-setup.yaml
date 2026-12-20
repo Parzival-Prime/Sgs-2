@@ -91,7 +91,7 @@ jobs:
 
       - name: Create Cluster Output Custom Resource
         run: |
-          kubectl apply -f fluent-stdout-output.yaml -n logging
+          kubectl apply -f k8s/helm/fluent-stdout-output.yaml -n logging
       
       - name: kubectl get clusteroutputs  
         run: kubectl get clusteroutputs -n logging
@@ -125,5 +125,3 @@ jobs:
         run : |
           kubectl run curl-test --rm -it --restart=Never --image=curlimages/curl -- \
           -k -u elastic:$ES_PASSWORD https://quickstart-es-http.es-operator.svc:9200/_cat/indices?v
-
-          IOidGJ75tvY1hc1n1BonBxq8
