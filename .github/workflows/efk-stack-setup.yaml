@@ -124,4 +124,4 @@ jobs:
       - name: Check Indexes
         run : |
           kubectl run curl-test --rm -it --restart=Never --image=curlimages/curl -- \
-          -k -u elastic:$ES_PASSWORD https://quickstart-es-http.es-operator.svc:9200/_cat/indices?v
+          -k -u elastic:$ES_PASSWORD https://quickstart-es-http.logging.svc:9200/_cat/indices?v
