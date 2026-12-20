@@ -54,18 +54,18 @@ jobs:
       #     kubectl get pv
 
       - name: List CRDs
-        run: kubectl get crds | grep elastic
+        run: kubectl get crds -n logging | grep elastic
 
       - name: Deploy ElasticSearch
         run: |
-          kubectl apply -f k8s/helm/elasticsearch.yaml
+          kubectl apply -f k8s/helm/elasticsearch.yaml -n logging
       
       - name: Validate Elastic Search Deployment
         run: |
           kubectl get pods -n logging -l common.k8s.elastic.co/type=elasticsearch
 
       - name: Deploy Kibana
-        run: kubectl apply -f k8s/helm/kibana.yaml
+        run: kubectl apply -f k8s/helm/kibana.yaml -n logging
 
       - name: Validating Kibana Deployment
         run: |
@@ -73,11 +73,12 @@ jobs:
         
       - name: Generate Kibana Credentials
         run: |
+          sleep 15s
           kubectl get secret quickstart-es-elastic-user -n logging -o go-template='{{.data.elastic | base64decode}}'
            
       - name: Add Fluent Helm repo
         run: |
-          helm repo add fluent https://fluent.github.io/helm-charts
+          helm repo add fluent https://fluent.github.io/helm-charts -n logging
           helm repo update
       
       - name: Install fluentbit
@@ -90,10 +91,10 @@ jobs:
 
       - name: Create Cluster Output Custom Resource
         run: |
-          kubectl apply -f fluent-stdout-output.yaml
+          kubectl apply -f fluent-stdout-output.yaml -n logging
       
       - name: kubectl get clusteroutputs  
-        run: kubectl get clusteroutputs
+        run: kubectl get clusteroutputs -n logging
 
       # - name: Upload Results
       #   uses: actions/upload-artifact@v4
@@ -103,16 +104,17 @@ jobs:
 
       - name: Create Secret for username
         run: |
-          kubectl create secret generic elastic-username --from-literal=username=elastic -n fluent
+          kubectl create secret generic elastic-username --from-literal=username=elastic -n logging
 
       - name: Fluentbit authenticate Elasticsearch
         run: |
-          kubectl apply -f k8s/helm/fluent-es-output.yaml
+          kubectl apply -f k8s/helm/fluent-es-output.yaml -n logging
       
       - name: Restart Fluentbit Pods
         run: |
           kubectl delete pod -n logging -l app.kubernetes.io/name=fluent-operator
           kubectl delete pod -n logging -l app.kubernetes.io/name=fluent-bit
+          sleep 10s
       
       - name: Log and Export Elastic Search Credentials
         run: |
