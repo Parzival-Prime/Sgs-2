@@ -49,6 +49,11 @@ jobs:
           helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
           helm repo update
 
+      - name: Create NameSpaces
+        run: |
+          kubectl create namespace logging
+          kubectl create namespace monitoring
+
       - name: Install Nginx Ingress
         run: |
           helm upgrade --install ingress-nginx \
@@ -72,12 +77,12 @@ jobs:
         run: |
           kubectl wait \
             --for=jsonpath='{.status.loadbalancer.ingress[0].ip}' \
-            --nginx-ingress \
             service/ingress-nginx-controller \
+            --namespace nginx-ingress \
             --timeout=300s
 
           LB_IP=$(kubectl get svc ingress-nginx-controller \
             -n ingress-nginx \
             -o jsonpath='{.status.loadbalancer.ingress[0].ip}')
 
-          echo "LB_IP=$LB_IP" >> "$GITHUB_ENV"
+          echo "LB_IP=$LB_IP" >> "$GITHUB_OUTPUT"

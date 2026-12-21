@@ -13,8 +13,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: hashicorp/setup-terraform@v4.0.1
 
-      - name: Sleep
-        run: sleep 8m 
+      # - name: Sleep
+      #   run: sleep 8m 
       
       - name: Azure login
         uses: azure/login@v3.1.0

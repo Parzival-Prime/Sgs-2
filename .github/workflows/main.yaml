@@ -20,7 +20,9 @@ jobs:
     secrets: inherit
 
   deploy:
-    needs: terraform
+    needs: 
+      - build
+      - terraform
     uses: ./.github/workflows/nginx-application.yaml
     with:
       backendDigest: ${{ needs.build.outputs.backendDigest }}
@@ -44,7 +46,11 @@ jobs:
       LB_IP: ${{ needs.deploy.outputs.LB_IP }}
 
   cleanup:
-    needs: logging
+    needs: 
+      - terraform
+      - deploy
+      - monitoring
+      - logging
     if: always()
     uses: ./.github/workflows/cleanup.yaml
     secrets: inherit
