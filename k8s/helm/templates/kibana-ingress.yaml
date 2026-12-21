@@ -13,6 +13,7 @@ spec:
           - path: /kibana
             pathType: Prefix
             backend:
-              service: quickstart-kb-http
-              port:
-                number: 5601
+              service: 
+                name: quickstart-kb-http
+                port:
+                  number: 5601
