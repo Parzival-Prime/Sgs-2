@@ -2,13 +2,19 @@ name: Setup EFK Stack on the Cluster
 
 on:
   workflow_call:
+    inputs:
+      LB_IP:
+        required: true
+        type: string
 
 jobs:
-  setup-ekf-stack:
+  logging:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
+    env:
+      LB_IP: ${{ inputs.LB_IP }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -35,26 +41,18 @@ jobs:
       
       - name: Add Elastic Search Helm repo
         run: |
-          kubectl create namespace logging
-          helm repo add elastic https://helm.elastic.co -n logging
+          helm repo add elastic https://helm.elastic.co
           helm repo update
 
       - name: Install Elastic Search Operator
         run: |
           helm upgrade --install eck-operator elastic/eck-operator \
-            -n logging \
+            --namespace logging \
+            --create-namespace \
             -f k8s/helm/elastic-values.yaml
-      
-      - name: Validate Elastic Search Operator
-        run: kubectl get pods -n logging
-      
-      # - name: Verify persistent storage
-      #   run: |
-      #     kubectl get pvc -n logging
-      #     kubectl get pv
 
-      - name: List CRDs
-        run: kubectl get crds -n logging | grep elastic
+          kubectl rollout status deployment/elastic-operator \
+            -n logging --timeout=300s
 
       - name: Deploy ElasticSearch
         run: |
@@ -65,7 +63,7 @@ jobs:
           kubectl get pods -n logging -l common.k8s.elastic.co/type=elasticsearch
 
       - name: Deploy Kibana
-        run: kubectl apply -f k8s/helm/kibana.yaml -n logging
+        run: envsubst '${LB_IP}' < k8s/helm/kibana.yaml | kubectl apply -f - -n logging
 
       - name: Validating Kibana Deployment
         run: |
@@ -83,38 +81,13 @@ jobs:
       
       - name: Install fluentbit
         run: |
-          helm upgrade --install fluent-operator fluent/fluent-operator -f k8s/helm/fluent-values.yaml -n logging
-
-      - name: Validate Fluentbit Operator and Agents
-        run: |
-          kubectl get pod,svc -n logging
-
-      - name: Create Cluster Output Custom Resource
-        run: |
-          kubectl apply -f k8s/helm/fluent-stdout-output.yaml -n logging
-      
-      - name: kubectl get clusteroutputs  
-        run: kubectl get clusteroutputs -n logging
-
-      # - name: Upload Results
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: elasticsearch-info
-      #     path: outputs/result.txt
+          helm upgrade --install fluent-bit-collector fluent/fluent-bit-collector -f k8s/helm/fluent-values.yaml \
+          -n logging \
+          --wait --timeout 5m
 
       - name: Create Secret for username
         run: |
           kubectl create secret generic elastic-username --from-literal=username=elastic -n logging
-
-      - name: Fluentbit authenticate Elasticsearch
-        run: |
-          kubectl apply -f k8s/helm/fluent-es-output.yaml -n logging
-      
-      - name: Restart Fluentbit Pods
-        run: |
-          kubectl delete pod -n logging -l app.kubernetes.io/name=fluent-operator
-          kubectl delete pod -n logging -l app.kubernetes.io/name=fluent-bit
-          sleep 10s
       
       - name: Log and Export Elastic Search Credentials
         run: |

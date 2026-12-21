@@ -19,28 +19,32 @@ jobs:
     uses: ./.github/workflows/terraform.yaml
     secrets: inherit
 
-  monitoring:
-    needs: terraform
-    uses: ./.github/workflows/prometheus-grafana-setup.yaml
-    secrets: inherit
-
-  logging:
-    needs: monitoring
-    uses: ./.github/workflows/efk-stack-setup.yaml
-    secrets: inherit
-  
   deploy:
-    needs:
-      - build
-      - logging
+    needs: terraform
     uses: ./.github/workflows/nginx-application.yaml
     with:
       backendDigest: ${{ needs.build.outputs.backendDigest }}
       frontendDigest: ${{ needs.build.outputs.frontendDigest }}
     secrets: inherit
 
-  cleanup:
+  monitoring:
     needs: deploy
+    uses: ./.github/workflows/prometheus-grafana-setup.yaml
+    secrets: inherit
+    with:
+      LB_IP: ${{ needs.deploy.outputs.LB_IP }}
+
+  logging:
+    needs: 
+     - deploy
+     - monitoring
+    uses: ./.github/workflows/efk-stack-setup.yaml
+    secrets: inherit
+    with:
+      LB_IP: ${{ needs.deploy.outputs.LB_IP }}
+
+  cleanup:
+    needs: logging
     if: always()
     uses: ./.github/workflows/cleanup.yaml
     secrets: inherit

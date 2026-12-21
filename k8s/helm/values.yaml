@@ -1,12 +1,12 @@
 backendDeployment:
-  replicas: 2
+  replicas: 1
   
   image:
     repository: parzivalprime/sgs-2-go-backend
     digest: ""
 
 frontendDeployment:
-  replicas: 2
+  replicas: 1 
   
   image:
     repository: parzivalprime/sgs-2-next-frontend
@@ -18,17 +18,21 @@ grafana:
     adminPassword: prom-operator
     grafana.ini:
       server:
-        root_url: "%(protocol)s://%(domain)s/grafana/"
         serve_from_sub_path: true
+
+prometheus:
+  prometheusSpec:
+    routePrefix: "/prometheus"
 
 alertmanager:
     alertmanagerSpec:
-        alertmanagerConfigSelector:
-            matchLabels:
-                release: monitoring
-        
-        replicas: 2
+      routePrefix: "/alertmanager"
+      alertmanagerConfigSelector:
+          matchLabels:
+              release: monitoring
+      
+      replicas: 2
 
-        alertmanagerConfigMatcherStrategy:
-            type: None
+      alertmanagerConfigMatcherStrategy:
+          type: None
 

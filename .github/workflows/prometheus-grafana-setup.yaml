@@ -2,10 +2,16 @@ name: Setup Prometheus Grafana Stack
 
 on:
   workflow_call:
+    inputs:
+      LB_IP:
+        required: true
+        type: string
 
 jobs:
-  prometheus-stack-setup:
+  monitoring:
     runs-on: ubuntu-latest
+    env:
+      LB_IP: ${{ inputs.LB_IP }}
     permissions:
       id-token: write
       contents: read
@@ -44,5 +50,11 @@ jobs:
       
       - name: Install Kube Prometheus Stack
         run: |
-          kubectl create ns monitoring
-          helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring -f k8s/helm/values.yaml
+          helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+            --namespace monitoring \
+            --create-namespace \
+            -f k8s/helm/values.yaml \
+            --set-string grafana.grafana\\.ini.server.root_url="http://${LB_IP}/grafana/" \
+            --set-string prometheus.prometheusSpec.externalUrl="http://${LB_IP}/prometheus/" \
+            --set-string alertmanager.alertmanagerSpec.externalUrl="http://${LB_IP}/alertmanager/" \
+            --wait --timeout 10m

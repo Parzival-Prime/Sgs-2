@@ -10,13 +10,20 @@ on:
       frontendDigest:
         required: true
         type: string
+    outputs:
+      LB_IP: 
+        values: ${{ jobs.deploy.outputs.LB_IP }}
 
 jobs:
-  nginx-application:
+  deploy:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
+
+    outputs:
+      LB_IP: ${{ step.ingress.outputs.LB_IP }}
+
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -60,6 +67,17 @@ jobs:
           --set backendDeployment.image.digest="${{ inputs.backendDigest }}" \
           --set frontendDeployment.image.digest="${{ inputs.frontendDigest }}"
       
-      - name: Log the Load Balancer IP
+      - name: Get NGINX Load Balancer IP
+        id: ingress
         run: |
-          kubectl get svc -n ingress-nginx
+          kubectl wait \
+            --for=jsonpath='{.status.loadbalancer.ingress[0].ip}' \
+            --nginx-ingress \
+            service/ingress-nginx-controller \
+            --timeout=300s
+
+          LB_IP=$(kubectl get svc ingress-nginx-controller \
+            -n ingress-nginx \
+            -o jsonpath='{.status.loadbalancer.ingress[0].ip}')
+
+          echo "LB_IP=$LB_IP" >> "$GITHUB_ENV"

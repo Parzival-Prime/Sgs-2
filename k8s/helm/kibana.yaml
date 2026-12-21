@@ -9,7 +9,9 @@ spec:
   elasticsearchRef:
     name: quickstart
   config:
-    server.publicBaseUrl: "http://localhost:5601"
+    server.basePath: "/kibana"
+    server.rewriteBasePath: true
+    server.publicBaseUrl: "http://${LB_IP}/kibana"
   podTemplate:
     spec:
       containers:
