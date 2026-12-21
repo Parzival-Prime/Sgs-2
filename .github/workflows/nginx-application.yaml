@@ -78,7 +78,7 @@ jobs:
           kubectl wait \
             --for=jsonpath='{.status.loadbalancer.ingress[0].ip}' \
             service/ingress-nginx-controller \
-            --namespace nginx-ingress \
+            --namespace ingress-nginx \
             --timeout=300s
 
           LB_IP=$(kubectl get svc ingress-nginx-controller \
