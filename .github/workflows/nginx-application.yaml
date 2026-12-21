@@ -12,7 +12,7 @@ on:
         type: string
     outputs:
       LB_IP: 
-        values: ${{ jobs.deploy.outputs.LB_IP }}
+        value: ${{ jobs.deploy.outputs.LB_IP }}
 
 jobs:
   deploy:
