@@ -22,7 +22,7 @@ jobs:
       contents: read
 
     outputs:
-      LB_IP: ${{ step.ingress.outputs.LB_IP }}
+      LB_IP: ${{ steps.ingress.outputs.LB_IP }}
 
     steps:
       - uses: actions/checkout@v7.0.1
