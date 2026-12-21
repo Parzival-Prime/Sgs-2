@@ -51,7 +51,7 @@ jobs:
             --create-namespace \
             -f k8s/helm/elastic-values.yaml
 
-          kubectl rollout status deployment/elastic-operator \
+          kubectl rollout status sts/elastic-operator \
             -n logging --timeout=300s
 
       - name: Deploy ElasticSearch
