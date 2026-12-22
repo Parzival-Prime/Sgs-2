@@ -63,7 +63,14 @@ jobs:
           kubectl get pods -n logging -l common.k8s.elastic.co/type=elasticsearch
 
       - name: Deploy Kibana
-        run: envsubst '${LB_IP}' < k8s/helm/kibana.yaml | kubectl apply -f - -n logging
+        run: |
+          export LB_IP=$(kubectl get svc ingress-nginx-controller \
+          -n ingress-nginx \
+          -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+
+          echo "LoadBalancer IP: $LB_IP"
+
+          envsubst '${LB_IP}' < k8s/helm/kibana.yaml | kubectl apply -f - -n logging
 
       - name: Validating Kibana Deployment
         run: |

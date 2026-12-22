@@ -3,6 +3,8 @@ kind: Kibana
 metadata:
   name: quickstart
   namespace: logging
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
 spec:
   version: 8.12.2
   count: 1

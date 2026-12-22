@@ -15,24 +15,24 @@ frontendDeployment:
 
 # Grafana config
 grafana:
-    adminPassword: prom-operator
-    grafana.ini:
-      server:
-        serve_from_sub_path: true
+  adminPassword: prom-operator
+  grafana.ini:
+    server:
+      serve_from_sub_path: true
 
 prometheus:
   prometheusSpec:
     routePrefix: "/prometheus"
 
 alertmanager:
-    alertmanagerSpec:
-      routePrefix: "/alertmanager"
-      alertmanagerConfigSelector:
-          matchLabels:
-              release: monitoring
-      
-      replicas: 2
+  alertmanagerSpec:
+    routePrefix: "/alertmanager"
+    alertmanagerConfigSelector:
+      matchLabels:
+        release: monitoring
+    
+    replicas: 2
 
-      alertmanagerConfigMatcherStrategy:
-          type: None
+    alertmanagerConfigMatcherStrategy:
+      type: None
 
